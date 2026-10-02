@@ -1,0 +1,115 @@
+﻿@model CreateReservationDto
+
+<section id="book-a-table" class="book-a-table section">
+    <div class="container section-title" data-aos="fade-up">
+        <h2>Sizi Ağırlamak İçin Sabırsızlanıyoruz !</h2>
+        <p><span>Rezervasyon</span> <span class="description-title">Masasını Ayırt<br></span></p>
+    </div>
+
+    <div class="container">
+        <div class="row g-0" data-aos="fade-up" data-aos-delay="100">
+            <div class="col-lg-4 reservation-img" style="background-image: url(/yummy-red-1.0.0/assets/img/reservation.jpg);"></div>
+
+            <div class="col-lg-8 d-flex align-items-center reservation-form-bg" data-aos="fade-up" data-aos-delay="200">
+                <form asp-action="Index" asp-controller="Default" method="post" role="form" class="reservation-form">
+                    <div class="row gy-4">
+                        <div class="col-lg-4 col-md-6">
+                            <input type="text" asp-for="NameSurname" class="form-control" placeholder="Adınız Soyadınız" required="">
+                        </div>
+                        <div class="col-lg-4 col-md-6">
+                            <input type="email" class="form-control" asp-for="Email" placeholder="Mailiniz" required="">
+                        </div>
+                        <div class="col-lg-4 col-md-6">
+                            <input type="text" class="form-control" asp-for="PhoneNumber" placeholder="Telefon Numaranız" required="">
+                        </div>
+                        <div class="col-lg-4 col-md-6">
+                            <input type="date" asp-for="ReservationDate" class="form-control" required="">
+                        </div>
+                        <div class="col-lg-4 col-md-6">
+                            <input type="time" class="form-control" asp-for="ReservationTime" required="">
+                        </div>
+
+                        <div class="col-lg-4 col-md-6">
+                            <input type="number" class="form-control" asp-for="CountofPeople" id="countofPeople" placeholder="# Kaç Kişi" required="">
+                        </div>
+
+                        <div class="col-lg-12">
+                            <select asp-for="RestaurantTableID" id="restaurantTableID" class="form-control" required>
+                                <option value="">Lütfen Önce Kişi Sayısı Giriniz</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group mt-3">
+                        <textarea class="form-control" asp-for="Message" rows="5" placeholder="Mesajınız"></textarea>
+                    </div>
+
+                    <input type="hidden" asp-for="ReservationStatus" value="Onay Bekliyor" />
+
+                    <div class="text-center mt-3">
+                        @if (TempData["ReservationSuccess"] != null)
+                        {
+                            <div class="alert alert-success" style="color: #155724; background-color: #d4edda; padding: 10px; margin-bottom: 15px; border-radius: 5px;">
+                                @TempData["ReservationSuccess"]
+                            </div>
+                        }
+
+                        @if (TempData["ReservationError"] != null)
+                        {
+                            <div class="alert alert-danger" style="color: #721c24; background-color: #f8d7da; padding: 10px; margin-bottom: 15px; border-radius: 5px;">
+                                @TempData["ReservationError"]
+                            </div>
+                        }
+
+                        <button type="submit" style="background: #ce1212; color: white; border: 0; padding: 10px 35px; transition: 0.4s; border-radius: 5px;">Rezervasyon Yap</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    $(document).ready(function () {
+        // Hem kişi sayısı inputunu hem de saat inputunu (ReservationTime) takip ediyoruz
+        $("#countofPeople, input[name='ReservationTime']").on("input change", function () {
+            var count = $("#countofPeople").val();
+            var time = $("input[name='ReservationTime']").val(); // Seçilen saat bilgisini (Örn: 20:30) alıyoruz
+            var tableSelect = $("#restaurantTableID");
+
+            // Kullanıcı hem kişi sayısı girdiğinde hem de saati seçtiğinde API'ye istek atılacak
+            if (count > 0 && time) {
+                $.ajax({
+                    // API'ye hem kapasiteyi hem de seçilen saati parametre olarak uçuruyoruz
+                    url: "https://localhost:7021/api/RestaurantTables/GetTablesByCapacity/" + count + "/" + time,
+                    type: "GET",
+                    success: function (data) {
+                        tableSelect.empty();
+                        
+                        // API'den o saat aralığı için hiçbir boş masa dönmediyse
+                        if (data.length === 0) {
+                            tableSelect.append('<option value="">Seçtiğiniz saatte uygun masa bulunmamaktadır. Lütfen iletişime geçiniz!</option>');
+                        } 
+                        // Uygun masalar varsa listeyi doldur
+                        else {
+                            tableSelect.append('<option value="">Lütfen Bir Masa Seçiniz</option>');
+                            $.each(data, function (index, item) {
+                                tableSelect.append('<option value="' + item.restaurantTableID + '">' 
+                                    + item.tableName + ' (Kapasite: ' + item.capacity + ' Kişi)</option>');
+                            });
+                        }
+                    },
+                    error: function() {
+                        tableSelect.empty();
+                        tableSelect.append('<option value="">Masalar yüklenemedi!</option>');
+                    }
+                });
+            } else {
+                // İki alandan biri henüz doldurulmadıysa kullanıcıyı uyar
+                tableSelect.empty();
+                tableSelect.append('<option value="">Lütfen Kişi Sayısı ve Saat Giriniz</option>');
+            }
+        });
+    });
+</script>
